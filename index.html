@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPL-Monitor Pro - BNI Kantor Wilayah & Cabang</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bni: {
+                            navy: '#004D56',
+                            teal: '#005E6A',
+                            lightTeal: '#E6F5F7',
+                            orange: '#F15A24',
+                            darkTeal: '#003B42'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Styles tailored for standard printing of official documents */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #official-print-area, #official-print-area * {
+                visibility: visible;
+            }
+            #official-print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        /* Custom scrollbar for better visual depth */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col font-sans text-slate-800">
+
+    <!-- Toast Notification Box -->
+    <div id="toast" class="fixed top-4 right-4 z-50 flex items-center gap-3 p-4 rounded-xl shadow-lg border text-white transition-all duration-300 transform translate-y-[-150%] opacity-0">
+        <span id="toast-icon"></span>
+        <span id="toast-message" class="font-medium text-sm"></span>
+    </div>
+
+    <!-- Header Banner BNI Standard -->
+    <header class="bg-gradient-to-r from-bni-navy to-bni-teal text-white shadow-md border-b-4 border-bni-orange no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center font-bold text-xl text-bni-teal shadow-inner border border-teal-100">
+                    BNI
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">DPL-Monitor Pro</h1>
+                    <p class="text-teal-100 text-xs sm:text-sm mt-0.5">Monitoring & Konfirmasi Aset Dalam Penyelesaian (DPL) Kantor Wilayah / Cabang</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3 self-start md:self-auto">
+                <!-- Role Switcher Panel -->
+                <div class="bg-bni-darkTeal px-3 py-1.5 rounded-xl border border-teal-800 flex items-center gap-2">
+                    <span class="text-[10px] text-teal-300 uppercase font-bold tracking-wider">Role Akses:</span>
+                    <select id="role-selector" onchange="handleRoleChange(this.value)" class="bg-slate-900 text-xs text-white font-bold py-1 px-2 rounded focus:outline-none focus:ring-1 focus:ring-bni-orange border-none cursor-pointer">
+                        <option value="NSD">Divisi NSD (Admin)</option>
+                        <option value="Wilayah">Kantor Wilayah (User)</option>
+                    </select>
+                </div>
+
+                <div class="bg-bni-darkTeal px-4 py-2 rounded-xl border border-teal-800">
+                    <div class="text-right">
+                        <span class="block text-[10px] text-teal-300 uppercase font-semibold">Tenggat Waktu (Rizky - ACC)</span>
+                        <span class="text-xs sm:text-sm text-amber-400 font-bold flex items-center gap-1">
+                            <i data-lucide="clock" class="w-4 h-4"></i> Selasa, 2 Juni 2026 (Segera Balas!)
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-14">
+                <div class="flex space-x-1 sm:space-x-4 overflow-x-auto py-2">
+                    <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 bg-bni-lightTeal text-bni-teal">
+                        Dashboard Ringkasan
+                    </button>
+                    <button id="tab-btn-workspace" onclick="switchTab('workspace')" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 flex items-center gap-2 text-slate-600 hover:text-bni-teal hover:bg-slate-50">
+                        Lembar Kerja Konfirmasi
+                        <span id="pending-count-badge" class="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button id="tab-btn-report" onclick="switchTab('report')" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 flex items-center gap-2 text-slate-600 hover:text-bni-teal hover:bg-slate-50">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Draf Laporan Konfirmasi
+                    </button>
+                    <button id="tab-btn-instructions" onclick="switchTab('instructions')" class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 flex items-center gap-1.5 text-slate-600 hover:text-bni-teal hover:bg-slate-50">
+                        <i data-lucide="info" class="w-4 h-4"></i> Instruksi Surat NSD
+                    </button>
+                </div>
+
+                <!-- Quick Actions in Nav Bar -->
+                <div class="flex items-center gap-2 ml-4">
+                    <input type="file" id="csv-file-input" onchange="handleCSVUpload(event)" accept=".csv" class="hidden">
+                    <button id="btn-nav-upload-csv" onclick="document.getElementById('csv-file-input').click()" class="hidden md:flex items-center gap-1.5 text-xs text-bni-teal border border-bni-teal hover:bg-teal-50 px-3 py-1.5 rounded-lg font-semibold transition-all">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload CSV Baru
+                    </button>
+                    <button onclick="handleExportCSV()" class="flex items-center gap-1.5 text-xs bg-bni-teal text-white hover:bg-bni-navy px-3 py-1.5 rounded-lg font-semibold shadow-sm transition-all">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor Hasil
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Grid Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Role Authority Banner Alert -->
+        <div id="role-alert-banner" class="bg-blue-50 border-l-4 border-blue-500 rounded-xl p-4 mb-6 shadow-sm flex items-center justify-between no-print">
+            <div class="flex gap-3">
+                <i data-lucide="user-check" class="w-5 h-5 text-blue-600 shrink-0"></i>
+                <div>
+                    <p class="text-blue-800 font-bold text-sm">Mode Otoritas Akses Aktif</p>
+                    <p id="role-alert-text" class="text-blue-700 text-xs mt-0.5">Saat ini Anda menggunakan hak akses penuh Divisi NSD (Admin).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <div id="tab-content-dashboard" class="space-y-6">
+            
+            <!-- Progress Completion Banner -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="w-full md:w-2/3">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-base font-bold text-slate-800">Progress Penyelesaian Konfirmasi Wilayah/Cabang</h3>
+                        <span id="progress-text" class="text-bni-teal font-bold text-lg">0% Selesai</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                        <div id="progress-bar" class="bg-bni-teal h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3.5 h-3.5 text-teal-600"></i>
+                        <span id="completion-text">Mencatat 0 dari 0 aset telah dikonfirmasi dan ditetapkan rencana tindak lanjutnya.</span>
+                    </p>
+                </div>
+                <div class="bg-bni-lightTeal p-4 rounded-xl border border-teal-100 flex items-center gap-3 w-full md:w-auto shrink-0 justify-center">
+                    <div class="p-2.5 bg-bni-teal rounded-lg text-white">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-teal-800 uppercase font-bold tracking-wider">Aset Belum Selesai</span>
+                        <span id="pending-items-count" class="text-xl font-extrabold text-bni-teal">0 Item</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Metrics Card Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- KPI 1 -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between min-h-[140px]">
+                    <div class="flex justify-between items-start">
+                        <div>
+                          <span class="text-xs text-slate-500 font-semibold block uppercase tracking-wider">Total Aset DPL Monitored</span>
+                          <span id="kpi-total-val" class="text-2xl font-extrabold text-slate-800 mt-1 block">Rp 0</span>
+                        </div>
+                        <div class="p-2.5 bg-slate-100 rounded-xl text-slate-600">
+                          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>Volume Data: <strong id="kpi-total-count">0</strong> Aset</span>
+                        <span class="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded-full">Aktif</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between min-h-[140px]">
+                    <div class="flex justify-between items-start">
+                        <div>
+                          <span class="text-xs text-slate-500 font-semibold block uppercase tracking-wider">DPL Bangunan Kritis (&gt;360 Hari)</span>
+                          <span id="kpi-building-crit-val" class="text-2xl font-extrabold text-red-600 mt-1 block">Rp 0</span>
+                        </div>
+                        <div class="p-2.5 bg-red-50 rounded-xl text-red-600">
+                          <i data-lucide="building-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span class="text-red-700 font-medium">Kritis: <strong id="kpi-building-crit-count">0</strong> Aset</span>
+                        <span class="bg-red-55 px-1.5 py-0.5 rounded bg-red-50 text-red-700 font-bold text-[10px]">Perlu Tindakan</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between min-h-[140px]">
+                    <div class="flex justify-between items-start">
+                        <div>
+                          <span class="text-xs text-slate-500 font-semibold block uppercase tracking-wider">DPL Inventaris Kritis (&gt;180 Hari)</span>
+                          <span id="kpi-inventory-crit-val" class="text-2xl font-extrabold text-amber-600 mt-1 block">Rp 0</span>
+                        </div>
+                        <div class="p-2.5 bg-amber-50 rounded-xl text-amber-600">
+                          <i data-lucide="package" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span class="text-amber-700 font-medium">Kritis: <strong id="kpi-inventory-crit-count">0</strong> Aset</span>
+                        <span class="bg-amber-100 text-amber-700 font-bold px-1.5 py-0.5 rounded text-[10px]">Perlu Tindakan</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Guidelines & Reference Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="file-text" class="text-bni-teal w-5 h-5"></i>
+                        Panduan Identifikasi & Tindak Lanjut (Sesuai Surat ACC)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div class="p-4 rounded-xl border border-teal-100 bg-teal-50/50 flex flex-col justify-between">
+                        <div>
+                          <span class="inline-block bg-bni-teal text-white text-[10px] px-2 py-0.5 rounded-full font-bold mb-2">PROYEK SELESAI (DONE)</span>
+                          <p class="text-xs text-slate-600 mt-1 font-medium leading-relaxed">Koordinasi langsung dengan Divisi PFA untuk mengubah Aset DPL menjadi Aset Tetap.</p>
+                        </div>
+                        <span class="text-[10px] text-teal-800 font-bold mt-3 block flex items-center gap-0.5">Tindakan: Modify Aset Tetap <i data-lucide="chevron-right" class="w-3 h-3"></i></span>
+                      </div>
+
+                      <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between">
+                        <div>
+                          <span class="inline-block bg-amber-55 bg-amber-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold mb-2">PROYEK BATAL (CANCEL)</span>
+                          <p class="text-xs text-slate-600 mt-1 font-medium leading-relaxed">Harus segera diselesaikan administrasi pembatalannya dan dibebankan langsung ke Beban Operasional Kantor Wilayah/Cabang (Opex).</p>
+                        </div>
+                        <span class="text-[10px] text-amber-800 font-bold mt-3 block flex items-center gap-0.5">Tindakan: Bebankan Opex <i data-lucide="chevron-right" class="w-3 h-3"></i></span>
+                      </div>
+
+                      <div class="p-4 rounded-xl border border-blue-100 bg-blue-50/30 flex flex-col justify-between">
+                        <div>
+                          <span class="inline-block bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold mb-2">MASIH BERJALAN (ON GOING)</span>
+                          <p class="text-xs text-slate-600 mt-1 font-medium leading-relaxed">Wajib mencantumkan timeline penyelesaian proyek secara mendetail sebagai bukti evaluasi.</p>
+                        </div>
+                        <span class="text-[10px] text-blue-800 font-bold mt-3 block flex items-center gap-0.5">Tindakan: Isi Timeline <i data-lucide="chevron-right" class="w-3 h-3"></i></span>
+                      </div>
+                    </div>
+                </div>
+
+                <!-- File drop & settings sidebar -->
+                <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm border border-slate-800 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute right-0 bottom-0 opacity-10">
+                      <i data-lucide="upload" class="w-32 h-32 text-white"></i>
+                    </div>
+                    <div class="z-10">
+                      <h3 class="text-base font-bold mb-2 flex items-center gap-2">
+                        <i data-lucide="upload" class="text-amber-500 w-5 h-5"></i> Input Data Wilayah Lain
+                      </h3>
+                      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                        Gunakan file CSV ekspor dari BNI (Aset DPL) untuk menganalisa, memonitor, dan mencetak laporan konfirmasi wilayah/cabang Anda secara otomatis.
+                      </p>
+                    </div>
+                    <div class="z-10 space-y-2">
+                      <button id="btn-sidebar-upload" onclick="document.getElementById('csv-file-input').click()" class="w-full bg-bni-teal hover:bg-bni-navy text-white font-bold py-2 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 shadow-md">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Unggah File CSV Baru
+                      </button>
+                      <button id="btn-sidebar-restore" onclick="restoreInitialData()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-medium py-1.5 px-4 rounded-xl text-[11px] transition-all">
+                        Gunakan Data Contoh Bawaan
+                      </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Quick list for attention -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-slate-800">Daftar Urgent: Aging Kritis Belum Dikonfirmasi</h3>
+                    <button onclick="activateUrgentFilters()" class="text-xs text-bni-teal font-bold hover:underline">
+                      Lihat Semua Aset Kritis &rarr;
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-100">
+                          <th class="py-3 px-4">Kelas / No Aset</th>
+                          <th class="py-3 px-4">Jenis</th>
+                          <th class="py-3 px-4">Keterangan Aset DPL</th>
+                          <th class="py-3 px-4">Lokasi & Wilayah</th>
+                          <th class="py-3 px-4 text-right">Aging (Hari)</th>
+                          <th class="py-3 px-4 text-right">Harga Perolehan</th>
+                          <th class="py-3 px-4 text-center">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="quick-attention-tbody" class="divide-y divide-slate-100">
+                          <!-- Filled dynamically by JS -->
+                      </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 2: WORKSPACE -->
+        <div id="tab-content-workspace" class="space-y-6 hidden">
+            
+            <!-- Regional Matrix Segment -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-bni-teal mb-3.5 flex items-center gap-1.5 uppercase tracking-wide">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-amber-500"></i>
+                    Matriks Progress & Kendali per Wilayah (April 2026)
+                </h3>
+                
+                <div id="regional-metrics-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+                    <!-- Dynamic Region Cards will be populated here -->
+                </div>
+            </div>
+
+            <!-- Filters Section -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col gap-4">
+              <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                
+                <!-- Search bar -->
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input
+                    type="text"
+                    id="search-input"
+                    oninput="handleSearchFilterChange()"
+                    placeholder="Cari berdasarkan Nomor Aset, Keterangan, Lokasi atau Vendor..."
+                    class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bni-teal/20 focus:border-bni-teal transition-all"
+                  />
+                </div>
+
+                <!-- Multiple Filter Dropdowns -->
+                <div class="flex flex-wrap items-center gap-3">
+                  
+                  <!-- Filter Wilayah -->
+                  <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <select id="filter-region-select" onchange="handleSearchFilterChange()" class="bg-transparent text-xs font-semibold focus:outline-none text-slate-700 max-w-[160px]">
+                      <option value="ALL">Semua Wilayah</option>
+                      <!-- Dynamic regions populated here -->
+                    </select>
+                  </div>
+
+                  <!-- Filter Jenis -->
+                  <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <select id="filter-jenis-select" onchange="handleSearchFilterChange()" class="bg-transparent text-xs font-semibold focus:outline-none text-slate-700">
+                      <option value="ALL">Semua Jenis Aset</option>
+                      <option value="Bangunan">Hanya Bangunan</option>
+                      <option value="Inventaris">Hanya Inventaris</option>
+                    </select>
+                  </div>
+
+                  <!-- Filter Urgency -->
+                  <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <select id="filter-urgency-select" onchange="handleSearchFilterChange()" class="bg-transparent text-xs font-semibold focus:outline-none text-slate-700">
+                      <option value="ALL">Semua Aging</option>
+                      <option value="CRITICAL">Aging Kritis (Perlu Tindakan)</option>
+                      <option value="NORMAL">Aging Normal (Aman)</option>
+                    </select>
+                  </div>
+
+                  <!-- Filter Status -->
+                  <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <select id="filter-status-select" onchange="handleSearchFilterChange()" class="bg-transparent text-xs font-semibold focus:outline-none text-slate-700">
+                      <option value="ALL">Semua Status</option>
+                      <option value="CONFIRMED">Selesai Dikonfirmasi</option>
+                      <option value="PENDING">Belum Dikonfirmasi</option>
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Reset Filters Bar -->
+              <div id="reset-filters-bar" class="hidden flex justify-end">
+                  <button onclick="resetAllFilters()" class="text-xs text-red-600 font-bold flex items-center gap-1 hover:underline">
+                    Reset Semua Filter
+                  </button>
+              </div>
+            </div>
+
+            <!-- Bulk Selection & Actions -->
+            <div id="bulk-actions-panel" class="hidden bg-teal-50 border border-teal-200 p-4 rounded-xl flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center gap-2 text-sm text-bni-teal font-medium">
+                  <span class="w-4 h-4 bg-teal-600 text-white rounded-full p-0.5 flex items-center justify-center text-[10px] font-bold">✓</span>
+                  Terpilih <strong id="selected-assets-count">0</strong> aset. Lakukan tindakan massal:
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="handleBulkUpdate('Done')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all">
+                    Mark as DONE (Modify to Aset Tetap)
+                  </button>
+                  <button onclick="handleBulkUpdate('On Going')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all">
+                    Mark as ON GOING (Monitor)
+                  </button>
+                  <button onclick="handleBulkUpdate('Cancel')" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all">
+                    Mark as CANCEL (Charge Opex)
+                  </button>
+                  <button onclick="clearBulkSelection()" class="text-slate-500 hover:text-slate-700 text-xs font-semibold px-3 py-1.5">
+                    Batal
+                  </button>
+                </div>
+            </div>
+
+            <!-- Main Ledger Workbook Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                    <span id="table-results-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Daftar Kerja Monitoring (Ditemukan 0 Aset)
+                    </span>
+                    <span class="text-xs text-slate-400">Centang baris untuk melakukan update massal</span>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr class="bg-slate-100/50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                          <th class="py-3 px-4 text-center w-12">
+                            <input type="checkbox" id="select-all-checkbox" onchange="handleSelectAllToggle()" class="rounded text-bni-teal focus:ring-bni-teal">
+                          </th>
+                          <th class="py-3 px-4">Nomor Aset / NIB</th>
+                          <th class="py-3 px-4">Kelas & Jenis</th>
+                          <th class="py-3 px-4">Deskripsi Rincian Aset DPL</th>
+                          <th class="py-3 px-4">Wilayah & Lokasi Kerja</th>
+                          <th class="py-3 px-4 text-right">Aging / Range</th>
+                          <th class="py-3 px-4 text-right">Harga Perolehan</th>
+                          <th class="py-3 px-4">Status Konfirmasi</th>
+                          <th class="py-3 px-4 text-center">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ledger-table-tbody" class="divide-y divide-slate-100">
+                          <!-- Populated dynamically by JS -->
+                      </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CONFIRMATION MODAL DRAWER -->
+        <div id="confirmation-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 flex flex-col">
+              
+              <!-- Modal Header -->
+              <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-bni-teal to-teal-700 text-white flex justify-between items-center">
+                <div>
+                  <span class="bg-amber-500 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider block w-max mb-1">
+                    Formulir Konfirmasi Aset DPL (Butir A - E)
+                  </span>
+                  <h3 id="modal-title" class="text-lg font-bold">Aset No. 921309</h3>
+                </div>
+                <button onclick="closeConfirmationModal()" class="text-white/80 hover:text-white font-bold text-2xl p-1 leading-none">
+                  &times;
+                </button>
+              </div>
+
+              <!-- Modal Body -->
+              <div class="p-6 space-y-5">
+                
+                <!-- Quick facts overview -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs grid grid-cols-2 gap-3">
+                  <div>
+                    <span class="text-slate-400 block">Keterangan Proyek</span>
+                    <span id="modal-desc-ket1" class="font-bold text-slate-800">-</span>
+                    <span id="modal-desc-ket2" class="block text-slate-505">-</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Harga Perolehan</span>
+                    <span id="modal-desc-harga" class="font-extrabold text-slate-800 text-sm">Rp 0</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Aging / Jenis</span>
+                    <span id="modal-desc-aging" class="font-bold text-slate-700">-</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Lokasi & Wilayah Kantor</span>
+                    <span id="modal-desc-lokasi" class="font-semibold text-bni-teal flex items-center gap-0.5 mt-0.5">
+                      <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i> -
+                    </span>
+                  </div>
+                  <div class="col-span-2 border-t border-slate-100 pt-2">
+                    <span class="text-slate-400 block">Perusahaan Pembuat / Kontraktor</span>
+                    <span id="modal-desc-vendor" class="font-medium text-slate-700">-</span>
+                  </div>
+                </div>
+
+                <!-- Input Interactive Form -->
+                <form id="modal-form" onsubmit="saveModalConfirmation(event)" class="space-y-4">
+                  
+                  <input type="hidden" id="modal-asset-id">
+
+                  <!-- Dropdown Status Proyek -->
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      Status Proyek (Permintaan Butir B) <span class="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="modal-status-select"
+                      required
+                      onchange="handleModalStatusChange(this.value)"
+                      class="w-full text-xs p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-bni-teal/20 focus:border-bni-teal font-semibold"
+                    >
+                      <option value="">-- Pilih Status --</option>
+                      <option value="On Going">On Going (Masih Berjalan)</option>
+                      <option value="Cancel">Cancel (Batal / Drop)</option>
+                      <option value="Done">Done (Selesai Proyek)</option>
+                    </select>
+                  </div>
+
+                  <!-- Timeline input -->
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      Timeline Penyelesaian (Kewajiban Butir C - Khusus On Going)
+                    </label>
+                    <input
+                      type="text"
+                      id="modal-timeline-input"
+                      placeholder="Contoh: Selesai Juli 2026 atau Target COD Q3 2026"
+                      class="w-full text-xs p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-bni-teal/20 focus:border-bni-teal disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    />
+                  </div>
+
+                  <!-- Accounting Category -->
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      Klasifikasi Akuntansi (Tujuan Butir A)
+                    </label>
+                    <select
+                      id="modal-accounting-select"
+                      class="w-full text-xs p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-bni-teal/20 focus:border-bni-teal font-semibold"
+                    >
+                      <option value="Kapitalisasi Aset Tetap">Kapitalisasi Aset Tetap (Tetap Dikonversi ke Aktiva Tetap)</option>
+                      <option value="Beban Opex">Beban Operasional / Opex (Penyesuaian Biaya)</option>
+                    </select>
+                  </div>
+
+                  <!-- Keterangan Tindak Lanjut -->
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+                      Rencana Tindak Lanjut & Koordinasi (Butir D & E)
+                    </label>
+                    <textarea
+                      id="modal-tindaklanjut-textarea"
+                      rows="3"
+                      placeholder="Langkah spesifik, koordinasi internal, atau nomor nota dinas pendukung..."
+                      class="w-full text-xs p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-bni-teal/20 focus:border-bni-teal"
+                    ></textarea>
+                  </div>
+
+                  <!-- Submit Buttons -->
+                  <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onclick="closeConfirmationModal()"
+                      class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-xl text-xs transition-all"
+                    >
+                      Tutup
+                    </button>
+                    <button
+                      type="submit"
+                      class="bg-bni-teal hover:bg-bni-navy text-white font-bold py-2 px-5 rounded-xl text-xs transition-all shadow-md"
+                    >
+                      Simpan Konfirmasi Aset
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: DRAF LAPORAN TANGGAPAN -->
+        <div id="tab-content-report" class="space-y-6 hidden">
+            
+            <div class="bg-slate-800 text-slate-200 p-5 rounded-2xl shadow-sm border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-4 no-print">
+              <div class="flex gap-3">
+                <i data-lucide="file-text" class="w-5 h-5 text-bni-orange shrink-0"></i>
+                <div>
+                  <h4 class="font-bold text-sm text-white">Draf Formal Laporan Tanggapan Surat No. NSD/5.21 3367</h4>
+                  <p class="text-xs text-slate-300 mt-0.5">Draf di bawah ini telah diformat secara formal sesuai format laporan perbankan BNI Wide. Setelah mengonfirmasi seluruh aset wilayah, Anda dapat langsung mencetak (Print) draf resmi ini.</p>
+                </div>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button onclick="window.print()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-all">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Laporan Resmi
+                </button>
+              </div>
+            </div>
+
+            <!-- Print Area Block -->
+            <div id="official-print-area" class="bg-white rounded-2xl shadow-md border border-slate-250 p-6 md:p-10 max-w-4xl mx-auto text-slate-900 font-serif leading-relaxed">
+              
+              <!-- Kop Surat Internal -->
+              <div class="border-b-2 border-double border-slate-800 pb-4 mb-6 flex justify-between items-start font-sans">
+                <div>
+                  <h2 class="text-base font-extrabold tracking-widest text-bni-teal">PT. BANK NEGARA INDONESIA (PERSERO) Tbk</h2>
+                  <span class="text-[10px] text-slate-500 block font-semibold">KANTOR WILAYAH / DIVISI STRATEGIS DAERAH</span>
+                </div>
+                <div class="text-right text-xs text-slate-400 font-bold">
+                  <span>CONFIDENTIAL</span>
+                </div>
+              </div>
+
+              <!-- Memo Detail -->
+              <div class="text-xs font-sans space-y-2 text-slate-800 mb-6 font-medium">
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="font-bold">Kepada</div>
+                  <div class="col-span-3">: Divisi Accounting (ACC) - up. Sdr. Rizky Indrawan</div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="font-bold">Dari</div>
+                  <div class="col-span-3">: Pimpinan Segenap Kantor Wilayah / Cabang BNI</div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="font-bold">Nomor Tanggapan</div>
+                  <div class="col-span-3">: NSD-CON/DPL/2026/001</div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="font-bold">Tanggal</div>
+                  <div class="col-span-3">: 02 JUNI 2026</div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="font-bold">Perihal</div>
+                  <div class="col-span-3 font-bold text-slate-900 underline">: Konfirmasi Atas Aset Dalam Penyelesaian Bangunan dan Inventaris Posisi April 2026</div>
+                </div>
+              </div>
+
+              <!-- Letter Content -->
+              <div class="text-xs space-y-4 text-justify text-slate-800 font-sans">
+                <p>
+                  Menunjuk surat Divisi Network Strategy and Development nomor <strong>NSD/5.21 3367</strong> tanggal 02 Juni 2026 perihal pokok surat di atas, dengan ini kami sampaikan umpan balik (feedback) dan konfirmasi rincian progress pembukuan Aset Dalam Penyelesaian (Aset DPL) posisi 30 April 2026 sebagai berikut:
+                </p>
+                
+                <p>
+                  1. Kami telah melakukan evaluasi, analisa, dan identifikasi fisik maupun administratif atas seluruh proyek yang tercatat pada Aset DPL di lingkup kerja kami, khususnya aset-aset kritis dengan kriteria aging &gt; 360 hari untuk Bangunan dan aging &gt; 180 hari untuk Inventaris guna persiapan menghadapi agenda <strong>Limited Review Juni 2026</strong>.
+                </p>
+
+                <p>
+                  2. Berikut ini adalah tabel rekapitulasi status konfirmasi penyelesaian aset DPL di unit kerja kami:
+                </p>
+
+                <!-- Recap Table in Letter -->
+                <div class="py-2">
+                  <table class="w-full text-left text-[11px] border-collapse border border-slate-300 font-sans font-medium">
+                    <thead>
+                      <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                        <th class="p-2 border border-slate-300">Kategori Status Proyek</th>
+                        <th class="p-2 border border-slate-300 text-center">Jumlah Aset</th>
+                        <th class="p-2 border border-slate-300 text-right">Total Nilai Perolehan</th>
+                        <th class="p-2 border border-slate-300">Rencana Tindak Lanjut Utama</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="p-2 border border-slate-300 font-semibold">Done (Selesai)</td>
+                        <td id="report-done-count" class="p-2 border border-slate-300 text-center">0</td>
+                        <td id="report-done-val" class="p-2 border border-slate-300 text-right">Rp 0</td>
+                        <td class="p-2 border border-slate-300 text-slate-600">Proses modify data DPL menjadi Aktiva Aset Tetap ke Divisi PFA.</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 border border-slate-300 font-semibold">On Going (Berjalan)</td>
+                        <td id="report-ongoing-count" class="p-2 border border-slate-300 text-center">0</td>
+                        <td id="report-ongoing-val" class="p-2 border border-slate-300 text-right">Rp 0</td>
+                        <td class="p-2 border border-slate-300 text-slate-600">Pemantauan progres penyelesaian fisik sesuai timeline terlampir.</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 border border-slate-300 font-semibold">Cancel (Batal)</td>
+                        <td id="report-cancel-count" class="p-2 border border-slate-300 text-center">0</td>
+                        <td id="report-cancel-val" class="p-2 border border-slate-300 text-right">Rp 0</td>
+                        <td class="p-2 border border-slate-300 text-slate-600">Pemberhentian proyek dan pembebanan langsung ke Beban Opex.</td>
+                      </tr>
+                      <tr class="bg-slate-50 font-bold border-t-2 border-slate-300 text-bni-teal">
+                        <td class="p-2 border border-slate-300">Total Dikonfirmasi</td>
+                        <td id="report-confirmed-count" class="p-2 border border-slate-300 text-center">0</td>
+                        <td id="report-confirmed-val" class="p-2 border border-slate-300 text-right">Rp 0</td>
+                        <td class="p-2 border border-slate-300"><span id="report-rate-badge">0% Selesai dari segenap target</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p>
+                  3. Adapun rincian detail konfirmasi per aset untuk masing-masing kelas bangunan dan inventaris kami lampirkan pada bagian lampiran laporan ini.
+                </p>
+
+                <p>
+                  Demikian laporan konfirmasi progress ini kami sampaikan untuk dapat ditindaklanjuti pada kesempatan pertama. Atas perhatian dan kerjasamanya kami ucapkan terima kasih.
+                </p>
+
+                <!-- Sign off -->
+                <div class="pt-6 flex justify-between items-center text-xs font-sans">
+                  <div class="text-slate-400">
+                    *Lampiran dicetak otomatis sistem DPL-Monitor
+                  </div>
+                  <div class="text-center">
+                    <p class="font-bold">Hormat Kami,</p>
+                    <p class="font-bold mt-12 text-slate-800">PIMPINAN KANTOR WILAYAH</p>
+                    <p class="text-[10px] text-slate-505">PT. Bank Negara Indonesia (Persero) Tbk.</p>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Page Break for printing -->
+              <div class="my-8 border-t-2 border-dashed border-slate-300 pt-8 font-sans">
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 text-center">
+                  LAMPIRAN DETAIL: KONFIRMASI RINCIAN ASET DPL WILAYAH / CABANG
+                </h3>
+                
+                <table class="w-full text-[9px] text-left border-collapse border border-slate-300">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-slate-800 border-b border-slate-300 uppercase">
+                      <th class="p-1 border border-slate-300">Nomor Aset</th>
+                      <th class="p-1 border border-slate-300 text-center">Kelas</th>
+                      <th class="p-1 border border-slate-300">Uraian / Deskripsi Aset</th>
+                      <th class="p-1 border border-slate-300">Wilayah</th>
+                      <th class="p-1 border border-slate-300 text-right">Aging</th>
+                      <th class="p-1 border border-slate-300 text-right">Harga Perolehan</th>
+                      <th class="p-1 border border-slate-300">Status</th>
+                      <th className="p-1 border border-slate-300">Timeline / Tindak Lanjut</th>
+                      <th class="p-1 border border-slate-300">Akuntansi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="report-attachment-tbody">
+                      <!-- Populated dynamically by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
+        </div>
+
+        <!-- TAB 4: INSTRUKSI SURAT -->
+        <div id="tab-content-instructions" class="space-y-6 hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 max-w-4xl mx-auto">
+              <h3 class="text-lg font-bold text-bni-teal mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                <i data-lucide="file-text" class="text-amber-500 w-6 h-6"></i>
+                Detail Korespondensi Surat NSD/5.21 3367
+              </h3>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                
+                <!-- Meta data -->
+                <div class="space-y-4">
+                  <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <span class="block text-[10px] uppercase font-bold text-slate-400">Judul Surat Dinas</span>
+                    <span class="font-bold text-slate-800">Konfirmasi Atas Aset Dalam Penyelesaian Bangunan dan Inventaris April 2026</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-150">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">Nomor Surat</span>
+                      <span class="font-semibold text-slate-700 text-xs">NSD/5.21 3367</span>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-150">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">Tanggal Terbit</span>
+                      <span class="font-semibold text-slate-700 text-xs">02 Juni 2026</span>
+                    </div>
+                  </div>
+
+                  <div class="bg-red-50 p-4 rounded-xl border border-red-150 text-red-850">
+                    <span class="block text-[10px] uppercase font-bold text-red-700">Tenggat Waktu Konfirmasi</span>
+                    <span class="font-extrabold text-sm block">Selasa, 2 Juni 2026</span>
+                    <p class="text-xs mt-1">Diharapkan feedback atas konfirmasi status proyek dapat diterima Divisi ACC sesegera mungkin karena adanya agenda Limited Review Juni 2026.</p>
+                  </div>
+
+                  <div class="bg-teal-50 p-4 rounded-xl border border-teal-100">
+                    <span class="block text-[10px] uppercase font-bold text-teal-800">Kontak Person Pendukung (Divisi ACC)</span>
+                    <div class="space-y-1.5 mt-2 text-xs">
+                      <div class="flex items-center gap-2 text-slate-700">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-bni-teal"></i>
+                        <span><strong>Sdr. Rizky Indrawan</strong> (Staf Divisi ACC)</span>
+                      </div>
+                      <div class="flex items-center gap-2 text-slate-700">
+                        <i data-lucide="mail" class="w-3.5 h-3.5 text-bni-teal"></i>
+                        <span>rizky.indrawan@bni.co.id</span>
+                      </div>
+                      <div class="flex items-center gap-2 text-slate-700">
+                        <i data-lucide="phone" class="w-3.5 h-3.5 text-bni-teal"></i>
+                        <span>0813-3325-2546</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Requirements check -->
+                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-4">
+                  <h4 class="font-bold text-slate-800 uppercase tracking-wider text-xs">
+                    Rincian Kriteria Penilaian Aset DPL
+                  </h4>
+                  
+                  <div class="space-y-3 text-xs text-slate-755">
+                    <div class="flex gap-2.5 items-start">
+                      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <strong>Kriteria Aging Kritis Bangunan:</strong>
+                        <p class="text-slate-500 mt-0.5">DPL dengan Kelas <strong>0021</strong> atau berjenis Bangunan yang berumur <strong>&gt; 360 Hari</strong>.</p>
+                      </div>
+                    </div>
+
+                    <div class="flex gap-2.5 items-start">
+                      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <strong>Kriteria Aging Kritis Inventaris:</strong>
+                        <p class="text-slate-500 mt-0.5">DPL dengan Kelas <strong>0029</strong> atau berjenis Inventaris (AC, Furniture, TI) yang berumur <strong>&gt; 180 Hari</strong>.</p>
+                      </div>
+                    </div>
+
+                    <div class="flex gap-2.5 items-start">
+                      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <strong>Ppgs. Department Head:</strong>
+                        <p class="text-slate-505 mt-0.5">Divisi Network Strategy and Development: <strong>Decky Indrasetiadi</strong>.</p>
+                      </div>
+                    </div>
+
+                    <div class="flex gap-2.5 items-start">
+                      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <strong>Tujuan Penilaian:</strong>
+                        <p class="text-slate-505 mt-0.5">Memastikan apakah proyek masih berlangsung (Kapitalisasi) atau batal (Opex Beban) guna menjaga ketepatan pencatatan laporan keuangan BNI.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+    </main>
+
+    <!-- Footer of System -->
+    <footer class="bg-slate-900 text-slate-450 text-xs py-6 border-t border-slate-800 mt-auto no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-400">
+          <div>
+            <p class="font-semibold text-bni-teal">Sistem Pendukung Keputusan Aset DPL Kantor Wilayah - BNI</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">&copy; 2026 PT. Bank Negara Indonesia (Persero) Tbk. All rights reserved.</p>
+          </div>
+          <div class="text-right text-[10px] text-slate-500">
+            <span>Aplikasi dikembangkan secara responsif guna mengakomodasi Keputusan Limited Review ACC.</span>
+          </div>
+        </div>
+    </footer>
+
+    <!-- APPLICATION LOGIC / JAVASCRIPT STATE ENGINE -->
+    <script>
+        const INITIAL_ASSETS = [
+          {
+            id: "1",
+            entity: "0224",
+            unit: "3100",
+            kelas: "0029",
+            nomorAset: "921309",
+            nib: "2025-224-1-1-000064",
+            tglPerolehan: "2025-10-17",
+            aging: 195,
+            range: "181-360",
+            ket1: "PENGADAAN AC CASSETTE (TERMIN 1)",
+            ket2: "DAIKIN 4 PK / TYPE SCC/SDMC",
+            ket3: "GRK/12/033/2025",
+            lokasi: "LT 2 KC GRESIK",
+            wilayah: "Wilayah 06 (Surabaya)",
+            hargaPerolehan: 155400000,
+            perusahaan: "DAIKIN APPLIED SOLUTIONS",
+            jenisAset: "Inventaris",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "2",
+            entity: "0011",
+            unit: "9999",
+            kelas: "0021",
+            nomorAset: "903933",
+            nib: "-",
+            tglPerolehan: "2025-01-15",
+            aging: 470,
+            range: "361-1000",
+            ket1: "JS KONSUL PERENCN OUTLT BRANCH TRANSFORM",
+            ket2: "PBY TERMIN 1(PAKET C JATENG II)",
+            ket3: "PFA/4/VIII/37/R TGL 30/08/2024",
+            lokasi: "KC SURAKARTA",
+            wilayah: "Wilayah 05 (Semarang)",
+            hargaPerolehan: 35996400,
+            perusahaan: "Cipta Mitra Dinamika",
+            jenisAset: "Bangunan",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "3",
+            entity: "0018",
+            unit: "9999",
+            kelas: "0021",
+            nomorAset: "869699",
+            nib: "2023-723-1-9-000055",
+            tglPerolehan: "2023-12-22",
+            aging: 860,
+            range: "361-1000",
+            ket1: "PEMBANGUNAN BNI KCP KANAKA",
+            ket2: "Kons.Prcn Termin 2",
+            ket3: "PFA/2.2.3/IV/102/R Tgl 30-4-2018",
+            lokasi: "Gedung BNI KCP Kanaka",
+            wilayah: "Wilayah 11 (Manado)",
+            hargaPerolehan: 87347438,
+            perusahaan: "Triprima Karya",
+            jenisAset: "Bangunan",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "4",
+            entity: "0018",
+            unit: "9999",
+            kelas: "0021",
+            nomorAset: "870122",
+            nib: "-",
+            tglPerolehan: "2024-01-10",
+            aging: 841,
+            range: "361-1000",
+            ket1: "Samel Pekerjaan Konsultan Perencana",
+            ket2: "Pby termin 2 Proyek Pembangunan Gedung",
+            ket3: "PFA/2.2.3/IV/102/R tgl 30/04/2018",
+            lokasi: "BNI KCP Kanaka",
+            wilayah: "Wilayah 11 (Manado)",
+            hargaPerolehan: 87347438,
+            perusahaan: "PT Triprima Karya Konsultan",
+            jenisAset: "Bangunan",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "5",
+            entity: "0018",
+            unit: "9999",
+            kelas: "0021",
+            nomorAset: "937900",
+            nib: "-",
+            tglPerolehan: "2025-11-21",
+            aging: 160,
+            range: "<180",
+            ket1: "Pek Konsultan Perenc Proyek Pembangunan",
+            ket2: "Pby termin 1 thp approval desain",
+            ket3: "PFA/2.2.3/IV/102/R tgl 30/04/2018",
+            lokasi: "BNI KCP Kanaka",
+            wilayah: "Wilayah 11 (Manado)",
+            hargaPerolehan: 122700000,
+            perusahaan: "PT TRIPRIMA KARYA KONSULTAN",
+            jenisAset: "Bangunan",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "6",
+            entity: "0056",
+            unit: "1200",
+            kelas: "0029",
+            nomorAset: "910243",
+            nib: "-",
+            tglPerolehan: "2025-05-10",
+            aging: 389,
+            range: "361-1000",
+            ket1: "PENGADAAN SEKAT & INTERIOR COUNTER TELLER",
+            ket2: "RENOVASI GEDUNG KCP GADING SERPONG",
+            ket3: "SPK/056/IV/2025",
+            lokasi: "KC TANGERANG",
+            wilayah: "Wilayah 14 (Tangerang)",
+            hargaPerolehan: 198000000,
+            perusahaan: "PT Jasa Konstruksi Mandiri",
+            jenisAset: "Inventaris",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "7",
+            entity: "0043",
+            unit: "4300",
+            kelas: "0029",
+            nomorAset: "934211",
+            nib: "2025-043-2-1-000012",
+            tglPerolehan: "2025-12-05",
+            aging: 180,
+            range: "181-360",
+            ket1: "PENGADAAN SERVER HP PROLIANT",
+            ket2: "UPGRADE INFRASTRUKTUR TI CABANG",
+            ket3: "SPK/PFA/043/XI/2025",
+            lokasi: "KC BANDUNG",
+            wilayah: "Wilayah 04 (Bandung)",
+            hargaPerolehan: 320000000,
+            perusahaan: "PT Computrade Indonesia",
+            jenisAset: "Inventaris",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          },
+          {
+            id: "8",
+            entity: "0022",
+            unit: "2200",
+            kelas: "0021",
+            nomorAset: "941210",
+            nib: "-",
+            tglPerolehan: "2026-02-15",
+            aging: 108,
+            range: "<180",
+            ket1: "RENOVASI GEDUNG KANTOR CABANG UTAMA",
+            ket2: "PEKERJAAN ELEKTRIKAL TERMIN 1",
+            ket3: "SPK/NSD/022/II/2026",
+            lokasi: "KC SURABAYA",
+            wilayah: "Wilayah 06 (Surabaya)",
+            hargaPerolehan: 450000000,
+            perusahaan: "PT Sinar Terang Abadi",
+            jenisAset: "Bangunan",
+            statusProyek: "",
+            timeline: "",
+            kategoriAkuntansi: "",
+            keteranganTindakLanjut: "",
+            isConfirmed: false
+          }
+        ];
+
+        let assets = JSON.parse(JSON.stringify(INITIAL_ASSETS));
+        let bulkSelection = [];
+        let filterWilayah = "ALL";
+        
+        // Authority Control State: "NSD" (Full Admin) or "Wilayah" (Limited access user)
+        let currentRole = "NSD"; 
+
+        function triggerNotification(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toast.className = "fixed top-4 right-4 z-50 flex items-center gap-3 p-4 rounded-xl shadow-lg border text-white transition-all duration-300 transform translate-y-0 opacity-100 bg-red-600 border-red-500";
+                toastIcon.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>`;
+            } else {
+                toast.className = "fixed top-4 right-4 z-50 flex items-center gap-3 p-4 rounded-xl shadow-lg border text-white transition-all duration-300 transform translate-y-0 opacity-100 bg-bni-teal border-teal-700";
+                toastIcon.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>`;
+            }
+            
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.className = "fixed top-4 right-4 z-50 flex items-center gap-3 p-4 rounded-xl shadow-lg border text-white transition-all duration-300 transform translate-y-[-150%] opacity-0";
+            }, 3500);
+        }
+
+        function handleRoleChange(role) {
+            currentRole = role;
+            const alertText = document.getElementById('role-alert-text');
+            const alertBanner = document.getElementById('role-alert-banner');
+            const navUploadBtn = document.getElementById('btn-nav-upload-csv');
+            const sidebarUploadBtn = document.getElementById('btn-sidebar-upload');
+            const sidebarRestoreBtn = document.getElementById('btn-sidebar-restore');
+
+            if (currentRole === 'NSD') {
+                alertBanner.className = "bg-blue-50 border-l-4 border-blue-500 rounded-xl p-4 mb-6 shadow-sm flex items-center justify-between no-print";
+                alertText.innerHTML = "Saat ini Anda menggunakan hak akses penuh <strong>Divisi NSD (Admin)</strong>. Semua fitur diaktifkan.";
+                
+                navUploadBtn.classList.remove('hidden');
+                navUploadBtn.classList.add('flex');
+                sidebarUploadBtn.classList.remove('hidden');
+                sidebarRestoreBtn.classList.remove('hidden');
+                
+                triggerNotification("Akses admin diaktifkan (Divisi NSD)");
+            } else {
+                alertBanner.className = "bg-amber-50 border-l-4 border-amber-500 rounded-xl p-4 mb-6 shadow-sm flex items-center justify-between no-print";
+                alertText.innerHTML = "Saat ini Anda masuk sebagai <strong>Kantor Wilayah (User)</strong>. Fitur upload data & pengaturan struktur database dinonaktifkan.";
+                
+                navUploadBtn.classList.remove('flex');
+                navUploadBtn.classList.add('hidden');
+                sidebarUploadBtn.classList.add('hidden');
+                sidebarRestoreBtn.classList.add('hidden');
+                
+                triggerNotification("Kewenangan dibatasi (Kantor Wilayah)", "error");
+            }
+            refreshAppUI();
+        }
+
+        function formatIDR(num) {
+            return new Intl.NumberFormat('id-ID', {
+              style: 'currency',
+              currency: 'IDR',
+              minimumFractionDigits: 0
+            }).format(num);
+        }
+
+        function isCritical(asset) {
+            if (asset.jenisAset === 'Bangunan' || asset.kelas === '0021') {
+              return asset.aging > 360;
+            } else {
+              return asset.aging > 180;
+            }
+        }
+
+        function handleCSVUpload(e) {
+            if (currentRole !== 'NSD') {
+                triggerNotification("Akses ditolak: Kantor Wilayah tidak diizinkan mengubah database.", "error");
+                return;
+            }
+
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const text = event.target.result;
+                    const lines = text.split(/\r?\n/);
+                    if (lines.length < 2) {
+                        triggerNotification("Format CSV tidak valid atau kosong.", "error");
+                        return;
+                    }
+
+                    let delimiter = ',';
+                    if (lines[0] && lines[0].toLowerCase().startsWith('sep=')) {
+                      const parts = lines[0].split('=');
+                      if (parts[1]) delimiter = parts[1].trim().charAt(0);
+                    } else {
+                      let commaCount = 0;
+                      let semiCount = 0;
+                      for (let i = 0; i < Math.min(lines.length, 10); i++) {
+                        commaCount += (lines[i].match(/,/g) || []).length;
+                        semiCount += (lines[i].match(/;/g) || []).length;
+                      }
+                      if (semiCount > commaCount) {
+                        delimiter = ';';
+                      }
+                    }
+
+                    const parseCSVLine = (lineStr, delim) => {
+                        const result = [];
+                        let insideQuote = false;
+                        let currentField = '';
+                        
+                        for (let i = 0; i < lineStr.length; i++) {
+                            const char = lineStr[i];
+                            if (char === '"') {
+                                insideQuote = !insideQuote;
+                            } else if (char === delim && !insideQuote) {
+                                result.push(currentField);
+                                currentField = '';
+                            } else {
+                                currentField += char;
+                            }
+                        }
+                        result.push(currentField);
+                        return result.map(val => val.trim().replace(/^"|"$/g, ''));
+                    };
+
+                    let headerIndex = -1;
+                    let headers = [];
+                    for (let i = 0; i < Math.min(lines.length, 15); i++) {
+                        if (lines[i].toLowerCase().startsWith('sep=')) continue;
+                        
+                        const parsedLine = parseCSVLine(lines[i], delimiter);
+                        const hasKeyColumns = parsedLine.some(h => {
+                            const low = h.toLowerCase();
+                            return low.includes("nomor aset") || low.includes("entity") || low.includes("kelas") || low.includes("harga");
+                        });
+                        if (hasKeyColumns) {
+                            headerIndex = i;
+                            headers = parsedLine;
+                            break;
+                        }
+                    }
+
+                    if (headerIndex === -1) {
+                        headers = parseCSVLine(lines[0], delimiter);
+                        headerIndex = 0;
+                    }
+
+                    const findColIndex = (keywords, excludeKeywords = []) => {
+                        let idx = headers.findIndex(h => {
+                            const val = h.toLowerCase().trim();
+                            return keywords.some(kw => val === kw);
+                        });
+                        if (idx !== -1) return idx;
+
+                        return headers.findIndex(h => {
+                            const val = h.toLowerCase().trim();
+                            const matchesKeyword = keywords.some(kw => val.includes(kw));
+                            const hasExcluded = excludeKeywords.some(ex => val.includes(ex));
+                            return matchesKeyword && !hasExcluded;
+                        });
+                    };
+
+                    const indices = {
+                        entity: findColIndex(["entity", "entitas"]),
+                        unit: findColIndex(["unit", "cabang"]),
+                        kelas: findColIndex(["kelas"]),
+                        nomorAset: findColIndex(["nomor aset", "no aset", "nomor_aset", "id aset"]),
+                        nib: findColIndex(["nib"]),
+                        tglPerolehan: findColIndex(["tanggal perolehan", "tgl perolehan", "tgl p'olehan", "tanggal", "tgl"], ["harga", "nilai"]),
+                        aging: findColIndex(["aging", "umur"]),
+                        range: findColIndex(["range"]),
+                        ket1: findColIndex(["keterangan 1", "ket 1", "keterangan1"]),
+                        ket2: findColIndex(["keterangan 2", "ket 2", "keterangan2"]),
+                        ket3: findColIndex(["keterangan 3", "ket 3", "keterangan3"]),
+                        lokasi: findColIndex(["lokasi", "alamat"]),
+                        hargaPerolehan: findColIndex(["harga perolehan", "harga p'olehan", "harga", "nilai perolehan", "nilai", "harga_perolehan"], ["tanggal", "tgl"]),
+                        perusahaan: findColIndex(["perusahaan", "pembuat", "kontraktor", "vendor"]),
+                        wilayah: findColIndex(["wilayah", "kanwil", "region", "kantor wilayah"])
+                    };
+
+                    let parsedAssets = [];
+                    const startRow = headerIndex + 1;
+
+                    for (let i = startRow; i < lines.length; i++) {
+                        const lineStr = lines[i].trim();
+                        if (!lineStr) continue;
+                        if (lineStr.toLowerCase().startsWith('sep=')) continue;
+
+                        const row = parseCSVLine(lines[i], delimiter);
+                        if (row.length === 0 || (row.length === 1 && row[0] === "")) continue;
+
+                        const getVal = (colIdx, defaultVal = "") => {
+                            if (colIdx === -1 || colIdx >= row.length) return defaultVal;
+                            return row[colIdx];
+                        };
+
+                        const nomorAset = getVal(indices.nomorAset);
+                        if (!nomorAset) continue;
+
+                        const kelas = getVal(indices.kelas);
+                        const ket1 = getVal(indices.ket1);
+                        const ket2 = getVal(indices.ket2);
+                        const lokasiVal = getVal(indices.lokasi);
+                        
+                        let jenis = "Inventaris";
+                        if (
+                            kelas === "0021" || 
+                            ket1.toLowerCase().includes("gedung") || 
+                            ket1.toLowerCase().includes("pembangunan") || 
+                            ket2.toLowerCase().includes("bangunan") ||
+                            ket1.toLowerCase().includes("renovasi")
+                        ) {
+                            jenis = "Bangunan";
+                        }
+
+                        let mappedWilayah = getVal(indices.wilayah);
+                        if (!mappedWilayah) {
+                            const locLow = lokasiVal.toLowerCase();
+                            if (locLow.includes("gresik") || locLow.includes("surabaya") || locLow.includes("jatim")) {
+                                mappedWilayah = "Wilayah 06 (Surabaya)";
+                            } else if (locLow.includes("surakarta") || locLow.includes("solo") || locLow.includes("semarang") || locLow.includes("jateng")) {
+                                mappedWilayah = "Wilayah 05 (Semarang)";
+                            } else if (locLow.includes("kanaka") || locLow.includes("manado") || locLow.includes("sulawesi")) {
+                                mappedWilayah = "Wilayah 11 (Manado)";
+                            } else if (locLow.includes("tangerang") || locLow.includes("serpong") || locLow.includes("banten")) {
+                                mappedWilayah = "Wilayah 14 (Tangerang)";
+                            } else if (locLow.includes("bandung") || locLow.includes("jabar")) {
+                                mappedWilayah = "Wilayah 04 (Bandung)";
+                            } else {
+                                mappedWilayah = "Wilayah Lainnya";
+                            }
+                        }
+
+                        const rawHarga = getVal(indices.hargaPerolehan);
+                        const rawAging = getVal(indices.aging);
+                        const rawHargaClean = rawHarga ? parseFloat(rawHarga.replace(/[^0-9.-]+/g, "")) : 0;
+                        const agingVal = parseInt(rawAging) || 0;
+
+                        parsedAssets.push({
+                            id: `uploaded-${i}-${Date.now()}-${nomorAset}`,
+                            entity: getVal(indices.entity),
+                            unit: getVal(indices.unit),
+                            kelas: kelas,
+                            nomorAset: nomorAset,
+                            nib: getVal(indices.nib) || "-",
+                            tglPerolehan: getVal(indices.tglPerolehan),
+                            aging: agingVal,
+                            range: getVal(indices.range),
+                            ket1: ket1,
+                            ket2: ket2,
+                            ket3: getVal(indices.ket3),
+                            lokasi: lokasiVal,
+                            wilayah: mappedWilayah,
+                            hargaPerolehan: rawHargaClean,
+                            perusahaan: getVal(indices.perusahaan),
+                            jenisAset: jenis,
+                            statusProyek: "",
+                            timeline: "",
+                            kategoriAkuntansi: "",
+                            keteranganTindakLanjut: "",
+                            isConfirmed: false
+                        });
+                    }
+
+                    if (parsedAssets.length > 0) {
+                        assets = parsedAssets;
+                        triggerNotification(`Berhasil mengunggah ${parsedAssets.length} aset dengan pembatas ('${delimiter}')!`, "success");
+                        refreshAppUI();
+                        switchTab('workspace');
+                    } else {
+                        triggerNotification("Gagal membaca aset. Pastikan baris kolom 'Nomor Aset' berisi data.", "error");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    triggerNotification("Gagal membaca file. Pastikan format CSV valid.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function refreshAppUI() {
+            calculateMetricsAndProgress();
+            populateRegionCards();
+            populateRegionDropdown();
+            renderLedgerTable();
+            renderQuickAttentionTable();
+            renderOfficialLetterDraft();
+        }
+
+        function calculateMetricsAndProgress() {
+            let totalValue = 0;
+            let criticalCount = 0;
+            let criticalValue = 0;
+            let confirmedCount = 0;
+            let confirmedValue = 0;
+
+            let buildingCount = 0;
+            let buildingValue = 0;
+            let buildingCriticalCount = 0;
+            let buildingCriticalValue = 0;
+
+            let inventoryCount = 0;
+            let inventoryValue = 0;
+            let inventoryCriticalCount = 0;
+            let inventoryCriticalValue = 0;
+
+            assets.forEach(asset => {
+              const val = asset.hargaPerolehan;
+              totalValue += val;
+              const isCrit = isCritical(asset);
+
+              if (asset.jenisAset === 'Bangunan') {
+                buildingCount++;
+                buildingValue += val;
+                if (isCrit) {
+                  buildingCriticalCount++;
+                  buildingCriticalValue += val;
+                }
+              } else {
+                inventoryCount++;
+                inventoryValue += val;
+                if (isCrit) {
+                  inventoryCriticalCount++;
+                  inventoryCriticalValue += val;
+                }
+              }
+
+              if (isCrit) {
+                criticalCount++;
+                criticalValue += val;
+              }
+
+              if (asset.isConfirmed) {
+                confirmedCount++;
+                confirmedValue += val;
+              }
+            });
+
+            const completionRate = assets.length ? Math.round((confirmedCount / assets.length) * 100) : 0;
+            const pendingCount = assets.length - confirmedCount;
+
+            document.getElementById('progress-text').textContent = `${completionRate}% Selesai`;
+            document.getElementById('progress-bar').style.width = `${completionRate}%`;
+            document.getElementById('completion-text').innerHTML = `<strong>${confirmedCount}</strong> dari <strong>${assets.length}</strong> aset telah dikonfirmasi dan ditetapkan rencana tindak lanjutnya.`;
+            document.getElementById('pending-items-count').textContent = `${pendingCount} Item`;
+            document.getElementById('pending-count-badge').textContent = pendingCount;
+            
+            document.getElementById('kpi-total-val').textContent = formatIDR(totalValue);
+            document.getElementById('kpi-total-count').textContent = assets.length;
+            document.getElementById('kpi-building-crit-val').textContent = formatIDR(buildingCriticalValue);
+            document.getElementById('kpi-building-crit-count').textContent = buildingCriticalCount;
+            document.getElementById('kpi-inventory-crit-val').textContent = formatIDR(inventoryCriticalValue);
+            document.getElementById('kpi-inventory-crit-count').textContent = inventoryCriticalCount;
+        }
+
+        function populateRegionCards() {
+            const metricsMap = {};
+            assets.forEach(asset => {
+              const w = asset.wilayah || "Wilayah Kerja";
+              if (!metricsMap[w]) {
+                metricsMap[w] = { totalValue: 0, count: 0, confirmed: 0, critical: 0 };
+              }
+              metricsMap[w].totalValue += asset.hargaPerolehan;
+              metricsMap[w].count += 1;
+              if (asset.isConfirmed) {
+                metricsMap[w].confirmed += 1;
+              }
+              if (isCritical(asset)) {
+                metricsMap[w].critical += 1;
+              }
+            });
+
+            const container = document.getElementById('regional-metrics-grid');
+            container.innerHTML = "";
+
+            Object.keys(metricsMap).sort().forEach(wName => {
+                const reg = metricsMap[wName];
+                const percent = Math.round((reg.confirmed / reg.count) * 100);
+                
+                const card = document.createElement('div');
+                const isActive = filterWilayah === wName;
+                
+                card.className = `p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                  isActive 
+                    ? 'border-bni-teal bg-teal-50/50 ring-2 ring-bni-teal/20' 
+                    : 'border-slate-200 bg-slate-50/40 hover:bg-slate-100'
+                }`;
+                card.onclick = () => selectRegionFilter(wName);
+
+                card.innerHTML = `
+                    <div>
+                      <div class="flex justify-between items-start gap-2">
+                        <span class="font-bold text-xs text-slate-800 truncate block max-w-[130px]">${wName}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-750 shrink-0">
+                          ${reg.count} Aset
+                        </span>
+                      </div>
+                      <span class="text-[11px] font-semibold text-slate-505 block mt-1">
+                        ${formatIDR(reg.totalValue)}
+                      </span>
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-slate-100">
+                      <div class="flex justify-between items-center text-[10px] mb-1">
+                        <span class="text-slate-500">Konfirmasi (${reg.confirmed}/${reg.count})</span>
+                        <span class="font-bold text-bni-teal">${percent}%</span>
+                      </div>
+                      <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                        <div class="bg-bni-teal h-1.5 rounded-full transition-all duration-300" style="width: ${percent}%"></div>
+                      </div>
+                      ${reg.critical > 0 ? `
+                        <span class="text-[9px] text-red-655 font-bold block mt-1.5 flex items-center gap-0.5">
+                          <i data-lucide="alert-triangle" class="w-2.5 h-2.5 shrink-0"></i> ${reg.critical} Aset Aging Kritis
+                        </span>
+                      ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function populateRegionDropdown() {
+            const select = document.getElementById('filter-region-select');
+            const currentSelected = select.value;
+            
+            const listWilayah = [...new Set(assets.map(a => a.wilayah || "Wilayah Kerja"))].sort();
+            
+            select.innerHTML = '<option value="ALL">Semua Wilayah</option>';
+            listWilayah.forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w;
+                opt.textContent = w;
+                select.appendChild(opt);
+            });
+
+            select.value = currentSelected;
+        }
+
+        function selectRegionFilter(regionName) {
+            filterWilayah = filterWilayah === regionName ? 'ALL' : regionName;
+            document.getElementById('filter-region-select').value = filterWilayah;
+            handleSearchFilterChange();
+        }
+
+        function getFilteredAssets() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const filterJenis = document.getElementById('filter-jenis-select').value;
+            const filterUrgency = document.getElementById('filter-urgency-select').value;
+            const filterStatus = document.getElementById('filter-status-select').value;
+            const filterRegion = document.getElementById('filter-region-select').value;
+
+            if (searchTerm || filterJenis !== 'ALL' || filterUrgency !== 'ALL' || filterStatus !== 'ALL' || filterRegion !== 'ALL') {
+                document.getElementById('reset-filters-bar').classList.remove('hidden');
+            } else {
+                document.getElementById('reset-filters-bar').classList.add('hidden');
+            }
+
+            return assets.filter(asset => {
+              const matchesSearch = 
+                asset.nomorAset.toLowerCase().includes(searchTerm) ||
+                asset.ket1.toLowerCase().includes(searchTerm) ||
+                asset.lokasi.toLowerCase().includes(searchTerm) ||
+                asset.perusahaan.toLowerCase().includes(searchTerm);
+
+              const matchesJenis = filterJenis === 'ALL' || asset.jenisAset === filterJenis;
+              
+              const criticalState = isCritical(asset);
+              const matchesUrgency = 
+                filterUrgency === 'ALL' || 
+                (filterUrgency === 'CRITICAL' && criticalState) || 
+                (filterUrgency === 'NORMAL' && !criticalState);
+
+              const matchesConfirmation = 
+                filterStatus === 'ALL' ||
+                (filterStatus === 'CONFIRMED' && asset.isConfirmed) ||
+                (filterStatus === 'PENDING' && !asset.isConfirmed);
+
+              const matchesRegion = filterRegion === 'ALL' || (asset.wilayah || "Wilayah Kerja") === filterRegion;
+
+              return matchesSearch && matchesJenis && matchesUrgency && matchesConfirmation && matchesRegion;
+            });
+        }
+
+        function handleSearchFilterChange() {
+            filterWilayah = document.getElementById('filter-region-select').value;
+            populateRegionCards();
+            renderLedgerTable();
+        }
+
+        function resetAllFilters() {
+            document.getElementById('search-input').value = "";
+            document.getElementById('filter-jenis-select').value = "ALL";
+            document.getElementById('filter-urgency-select').value = "ALL";
+            document.getElementById('filter-status-select').value = "ALL";
+            document.getElementById('filter-region-select').value = "ALL";
+            filterWilayah = "ALL";
+            refreshAppUI();
+            triggerNotification("Filter berhasil di-reset ke default.");
+        }
+
+        function activateUrgentFilters() {
+            document.getElementById('filter-urgency-select').value = "CRITICAL";
+            document.getElementById('filter-status-select').value = "PENDING";
+            switchTab('workspace');
+            handleSearchFilterChange();
+            triggerNotification("Filter diubah ke: Aging Kritis & Belum Konfirmasi");
+        }
+
+        function renderLedgerTable() {
+            const filtered = getFilteredAssets();
+            const tbody = document.getElementById('ledger-table-tbody');
+            tbody.innerHTML = "";
+
+            document.getElementById('table-results-label').textContent = `Daftar Kerja Monitoring (Ditemukan ${filtered.length} Aset)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colSpan="9" class="py-8 text-center text-slate-400 font-medium">
+                          Tidak ada aset yang cocok dengan filter yang dipilih.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(asset => {
+                const criticalState = isCritical(asset);
+                const isSelected = bulkSelection.includes(asset.id);
+                
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-50 transition-all ${asset.isConfirmed ? 'bg-emerald-50/10' : ''}`;
+                
+                let statusBadge = `
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 border border-slate-200 px-2 py-1 rounded-lg bg-slate-50">
+                        <i data-lucide="clock" class="w-3 h-3"></i> Belum Konfirmasi
+                    </span>
+                `;
+
+                if (asset.isConfirmed) {
+                    let colorClass = "bg-blue-600";
+                    let iconName = "clock";
+                    if (asset.statusProyek === 'Done') { colorClass = "bg-emerald-600"; iconName = "check-circle"; }
+                    if (asset.statusProyek === 'Cancel') { colorClass = "bg-red-600"; iconName = "x-circle"; }
+
+                    statusBadge = `
+                        <div class="space-y-1">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold text-white uppercase ${colorClass}">
+                              <i data-lucide="${iconName}" class="w-3 h-3 text-white"></i>
+                              ${asset.statusProyek}
+                            </span>
+                            ${asset.statusProyek === 'On Going' ? `<div class="text-[10px] text-slate-505 font-medium">Timeline: ${asset.timeline}</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                // If user role is Kanwil, disable checkboxes to restrict core dataset manipulation
+                const disabledCheckboxAttr = (currentRole === 'Wilayah') ? 'disabled' : '';
+
+                tr.innerHTML = `
+                    <td class="py-4 px-4 text-center">
+                        <input type="checkbox" onchange="toggleAssetSelection('${asset.id}')" ${isSelected ? 'checked' : ''} ${disabledCheckboxAttr} class="rounded text-bni-teal focus:ring-bni-teal disabled:opacity-45 disabled:cursor-not-allowed">
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="font-bold text-slate-800">${asset.nomorAset}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">NIB: {asset.nib}</div>
+                    </td>
+                    <td class="py-4 px-4">
+                        <span class="block font-medium text-slate-600">Kelas ${asset.kelas}</span>
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold mt-1 ${
+                          asset.jenisAset === 'Bangunan' ? 'bg-blue-50 text-blue-700 border border-blue-100' : 'bg-purple-50 text-purple-700 border border-purple-100'
+                        }">
+                          ${asset.jenisAset}
+                        </span>
+                    </td>
+                    <td class="py-4 px-4 max-w-sm">
+                        <div class="font-semibold text-slate-800 truncate">${asset.ket1}</div>
+                        <div class="text-[10px] text-slate-505 mt-0.5 truncate">${asset.ket2}</div>
+                        <div class="text-[10px] text-slate-400 font-mono mt-0.5">SPK: ${asset.ket3 || '-'}</div>
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="font-bold text-bni-teal text-[11px] flex items-center gap-0.5 mb-0.5">
+                          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                          ${asset.wilayah || "Wilayah Kerja"}
+                        </div>
+                        <div class="text-slate-505 text-[10px]">${asset.lokasi}</div>
+                    </td>
+                    <td class="py-4 px-4 text-right">
+                        <div class="font-bold ${criticalState ? 'text-red-600' : 'text-slate-700'}">
+                          ${asset.aging} Hari
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${asset.range} Hari</div>
+                    </td>
+                    <td class="py-4 px-4 text-right font-semibold text-slate-800">
+                        ${formatIDR(asset.hargaPerolehan)}
+                    </td>
+                    <td class="py-4 px-4">
+                        ${statusBadge}
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        <button onclick="openConfirmationModal('${asset.id}')" class="bg-bni-teal hover:bg-bni-navy text-white font-bold py-1.5 px-3 rounded-lg text-xs transition-all shadow-sm flex items-center gap-1 mx-auto">
+                          Konfirmasi
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+            updateBulkPanelUI();
+        }
+
+        function renderQuickAttentionTable() {
+            const tbody = document.getElementById('quick-attention-tbody');
+            tbody.innerHTML = "";
+
+            const urgentItems = assets.filter(a => isCritical(a) && !a.isConfirmed).slice(0, 4);
+
+            if (urgentItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colSpan="7" class="py-6 text-center text-slate-400 font-medium">
+                          <i data-lucide="check-circle" class="w-8 h-8 text-teal-600 mx-auto mb-2"></i>
+                          Hebat! Seluruh aset DPL aging kritis telah berhasil dikonfirmasi.
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            urgentItems.forEach(asset => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-all";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-semibold">
+                      <span class="block text-slate-800">${asset.nomorAset}</span>
+                      <span class="text-[10px] text-slate-400">Kelas: ${asset.kelas}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        asset.jenisAset === 'Bangunan' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
+                      }">
+                        ${asset.jenisAset}
+                      </span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <div class="font-medium text-slate-700 max-w-xs truncate">${asset.ket1}</div>
+                      <div class="text-[10px] text-slate-400 truncate">${asset.ket2}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                      <div class="text-slate-600 font-medium">${asset.lokasi}</div>
+                      <div class="text-[10px] text-teal-800 font-bold flex items-center gap-0.5">
+                        <i data-lucide="map-pin" class="w-3 h-3"></i> ${asset.wilayah || "Wilayah Kerja"}
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-red-655">${asset.aging} Hari</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-800">${formatIDR(asset.hargaPerolehan)}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="openConfirmationModal('${asset.id}')" class="bg-bni-teal hover:bg-bni-navy text-white font-bold py-1 px-2.5 rounded text-[11px] transition-all">
+                        Konfirmasi
+                      </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function openConfirmationModal(assetId) {
+            const asset = assets.find(a => a.id === assetId);
+            if (!asset) return;
+
+            document.getElementById('modal-asset-id').value = asset.id;
+            document.getElementById('modal-title').textContent = `Aset No. ${asset.nomorAset}`;
+            document.getElementById('modal-desc-ket1').textContent = asset.ket1;
+            document.getElementById('modal-desc-ket2').textContent = asset.ket2;
+            document.getElementById('modal-desc-harga').textContent = formatIDR(asset.hargaPerolehan);
+            document.getElementById('modal-desc-aging').textContent = `${asset.aging} Hari (${asset.jenisAset})`;
+            document.getElementById('modal-desc-lokasi').textContent = `${asset.wilayah || "Wilayah Kerja"} (${asset.lokasi})`;
+            document.getElementById('modal-desc-vendor').textContent = asset.perusahaan || '-';
+
+            document.getElementById('modal-status-select').value = asset.statusProyek || "";
+            document.getElementById('modal-timeline-input').value = asset.timeline || "";
+            document.getElementById('modal-accounting-select').value = asset.kategoriAkuntansi || "Kapitalisasi Aset Tetap";
+            document.getElementById('modal-tindaklanjut-textarea').value = asset.keteranganTindakLanjut || "";
+
+            handleModalStatusChange(asset.statusProyek);
+
+            document.getElementById('confirmation-modal').classList.remove('hidden');
+        }
+
+        function handleModalStatusChange(val) {
+            const catInput = document.getElementById('modal-accounting-select');
+            const tlInput = document.getElementById('modal-tindaklanjut-textarea');
+            const timeInput = document.getElementById('modal-timeline-input');
+
+            if (val === 'Done') {
+              catInput.value = 'Kapitalisasi Aset Tetap';
+              tlInput.value = 'Segera berkoordinasi dengan Divisi PFA untuk mendaftarkan DPL menjadi Aset Tetap.';
+              timeInput.value = '';
+              timeInput.disabled = true;
+            } else if (val === 'Cancel') {
+              catInput.value = 'Beban Opex';
+              tlInput.value = 'Pekerjaan dibatalkan, segera dibebankan ke Beban Operasional Kantor Wilayah (Opex).';
+              timeInput.value = '';
+              timeInput.disabled = true;
+            } else if (val === 'On Going') {
+              catInput.value = 'Kapitalisasi Aset Tetap';
+              tlInput.value = 'Proyek masih berjalan. Melakukan monitoring berkala.';
+              timeInput.disabled = false;
+              timeInput.required = true;
+            } else {
+              timeInput.disabled = false;
+              timeInput.required = false;
+            }
+        }
+
+        function closeConfirmationModal() {
+            document.getElementById('confirmation-modal').classList.add('hidden');
+        }
+
+        function saveModalConfirmation(e) {
+            e.preventDefault();
+            const id = document.getElementById('modal-asset-id').value;
+            const statusProyek = document.getElementById('modal-status-select').value;
+            const timeline = document.getElementById('modal-timeline-input').value;
+            const kategoriAkuntansi = document.getElementById('modal-accounting-select').value;
+            const keteranganTindakLanjut = document.getElementById('modal-tindaklanjut-textarea').value;
+
+            handleSaveAssetConfirmation(id, {
+                statusProyek,
+                timeline,
+                kategoriAkuntansi,
+                keteranganTindakLanjut
+            });
+
+            closeConfirmationModal();
+        }
+
+        function handleSaveAssetConfirmation(id, updatedFields) {
+            assets = assets.map(asset => {
+              if (asset.id === id) {
+                return {
+                  ...asset,
+                  ...updatedFields,
+                  isConfirmed: true
+                };
+              }
+              return asset;
+            });
+            triggerNotification("Konfirmasi aset berhasil disimpan!", "success");
+            refreshAppUI();
+        }
+
+        function toggleAssetSelection(id) {
+            if (bulkSelection.includes(id)) {
+                bulkSelection = bulkSelection.filter(item => item !== id);
+            } else {
+                bulkSelection.push(id);
+            }
+            updateBulkPanelUI();
+        }
+
+        function handleSelectAllToggle() {
+            const isChecked = document.getElementById('select-all-checkbox').checked;
+            const filtered = getFilteredAssets();
+            if (isChecked) {
+                bulkSelection = filtered.map(a => a.id);
+            } else {
+                bulkSelection = [];
+            }
+            renderLedgerTable();
+        }
+
+        function updateBulkPanelUI() {
+            const panel = document.getElementById('bulk-actions-panel');
+            const countLabel = document.getElementById('selected-assets-count');
+            
+            if (bulkSelection.length > 0 && currentRole === 'NSD') {
+                panel.classList.remove('hidden');
+                countLabel.textContent = bulkSelection.length;
+            } else {
+                panel.classList.add('hidden');
+            }
+
+            const filtered = getFilteredAssets();
+            const allChecked = filtered.length > 0 && filtered.every(a => bulkSelection.includes(a.id));
+            document.getElementById('select-all-checkbox').checked = allChecked;
+        }
+
+        function clearBulkSelection() {
+            bulkSelection = [];
+            renderLedgerTable();
+        }
+
+        function handleBulkUpdate(status) {
+            if (currentRole !== 'NSD') {
+                triggerNotification("Akses ditolak: Kantor Wilayah tidak diizinkan mengubah database massal.", "error");
+                return;
+            }
+
+            assets = assets.map(asset => {
+              if (bulkSelection.includes(asset.id)) {
+                let recommendedCategory = 'Kapitalisasi Aset Tetap';
+                let recommendedTindakLanjut = '';
+
+                if (status === 'Done') {
+                  recommendedCategory = 'Kapitalisasi Aset Tetap';
+                  recommendedTindakLanjut = 'Segera berkoordinasi dengan Divisi PFA untuk mendaftarkan DPL menjadi Aset Tetap.';
+                } else if (status === 'Cancel') {
+                  recommendedCategory = 'Beban Opex';
+                  recommendedTindakLanjut = 'Diselesaikan dan dibebankan langsung ke Beban Operasional Kantor Wilayah/Cabang (Opex).';
+                } else if (status === 'On Going') {
+                  recommendedCategory = 'Kapitalisasi Aset Tetap';
+                  recommendedTindakLanjut = 'Proyek masih berjalan. Monitor progress berkala.';
+                }
+
+                return {
+                  ...asset,
+                  statusProyek: status,
+                  kategoriAkuntansi: recommendedCategory,
+                  keteranganTindakLanjut: recommendedTindakLanjut,
+                  timeline: status === 'On Going' ? 'Estimasi Q3 2026' : '',
+                  isConfirmed: true
+                };
+              }
+              return asset;
+            });
+
+            bulkSelection = [];
+            triggerNotification(`Berhasil memperbarui status ${status} untuk beberapa aset!`, "success");
+            refreshAppUI();
+        }
+
+        function restoreInitialData() {
+            if (currentRole !== 'NSD') {
+                triggerNotification("Akses ditolak: Hanya Divisi NSD yang dapat mengembalikan data default.", "error");
+                return;
+            }
+
+            if (confirm("Ingin merestore contoh data bawaan?")) {
+                assets = JSON.parse(JSON.stringify(INITIAL_ASSETS));
+                triggerNotification("Kembali ke data contoh bawaan.");
+                refreshAppUI();
+            }
+        }
+
+        function renderOfficialLetterDraft() {
+            const doneAssets = assets.filter(a => a.statusProyek === 'Done');
+            const ongoingAssets = assets.filter(a => a.statusProyek === 'On Going');
+            const cancelAssets = assets.filter(a => a.statusProyek === 'Cancel');
+            const confirmedAssets = assets.filter(a => a.isConfirmed);
+
+            const doneVal = doneAssets.reduce((acc, a) => acc + a.hargaPerolehan, 0);
+            const ongoingVal = ongoingAssets.reduce((acc, a) => acc + a.hargaPerolehan, 0);
+            const cancelVal = cancelAssets.reduce((acc, a) => acc + a.hargaPerolehan, 0);
+            const confirmedVal = confirmedAssets.reduce((acc, a) => acc + a.hargaPerolehan, 0);
+
+            document.getElementById('report-done-count').textContent = doneAssets.length;
+            document.getElementById('report-done-val').textContent = formatIDR(doneVal);
+            document.getElementById('report-ongoing-count').textContent = ongoingAssets.length;
+            document.getElementById('report-ongoing-val').textContent = formatIDR(ongoingVal);
+            document.getElementById('report-cancel-count').textContent = cancelAssets.length;
+            document.getElementById('report-cancel-val').textContent = formatIDR(cancelVal);
+            document.getElementById('report-confirmed-count').textContent = confirmedAssets.length;
+            document.getElementById('report-confirmed-val').textContent = formatIDR(confirmedVal);
+
+            const rate = assets.length ? Math.round((confirmedAssets.length / assets.length) * 100) : 0;
+            document.getElementById('report-rate-badge').textContent = `Progress: ${rate}% dari total target`;
+
+            const tbody = document.getElementById('report-attachment-tbody');
+            tbody.innerHTML = "";
+
+            assets.forEach(a => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-55";
+                tr.innerHTML = `
+                    <td class="p-1 border border-slate-300 font-mono font-bold">${a.nomorAset}</td>
+                    <td class="p-1 border border-slate-300 text-center">${a.kelas}</td>
+                    <td class="p-1 border border-slate-300">
+                      <div class="font-bold">${a.ket1}</div>
+                      <div class="text-[8px] text-slate-505">${a.ket2} - Lokasi: ${a.lokasi}</div>
+                    </td>
+                    <td class="p-1 border border-slate-300 text-right font-bold text-red-655">${a.aging} Hari</td>
+                    <td class="p-1 border border-slate-300 text-right font-semibold">${formatIDR(a.hargaPerolehan)}</td>
+                    <td class="p-1 border border-slate-300 font-bold text-slate-750">
+                      ${a.statusProyek || "BELUM KONFIRMASI"}
+                    </td>
+                    <td class="p-1 border border-slate-300 font-medium">
+                      ${a.statusProyek === 'On Going' ? `Timeline: ${a.timeline}` : a.keteranganTindakLanjut || "-"}
+                    </td>
+                    <td class="p-1 border border-slate-300 text-[8px] font-semibold text-slate-600">
+                      ${a.kategoriAkuntansi || "-"}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function handleExportCSV() {
+            const csvHeaders = [
+              "Entity", "Unit", "Kelas", "Nomor Aset", "NIB", "Tanggal Perolehan", "Aging", "Range", 
+              "Jenis Aset", "Keterangan", "Lokasi", "Wilayah", "Harga Perolehan", 
+              "Status Proyek BNI (On Going/Cancel/Done)", "Timeline Selesai", "Kategori Akuntansi (Aset Tetap/Opex)", "Keterangan Tindak Lanjut"
+            ].join(",");
+
+            const csvRows = assets.map(a => {
+              return [
+                a.entity,
+                a.unit,
+                a.kelas,
+                `"${a.nomorAset}"`,
+                `"${a.nib}"`,
+                a.tglPerolehan,
+                a.aging,
+                `"${a.range}"`,
+                `"${a.jenisAset}"`,
+                `"${a.ket1} - ${a.ket2}"`,
+                `"${a.lokasi}"`,
+                `"${a.wilayah || 'Wilayah Kerja'}"`,
+                a.hargaPerolehan,
+                `"${a.statusProyek || 'BELUM KONFIRMASI'}"`,
+                `"${a.timeline || '-'}"`,
+                `"${a.kategoriAkuntansi || '-'}"`,
+                `"${a.keteranganTindakLanjut || '-'}"`
+              ].join(",");
+            });
+
+            const csvContent = "data:text/csv;charset=utf-8," + [csvHeaders, ...csvRows].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Laporan_Konfirmasi_Aset_DPL_April_2026.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            triggerNotification("File CSV Laporan akhir berhasil diekspor!");
+        }
+
+        function switchTab(targetTab) {
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 flex items-center gap-2 text-slate-600 hover:text-bni-teal hover:bg-slate-50";
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${targetTab}`);
+            if (activeBtn) {
+                activeBtn.className = "px-3 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 flex items-center gap-2 bg-bni-lightTeal text-bni-teal";
+            }
+
+            document.getElementById('tab-content-dashboard').classList.add('hidden');
+            document.getElementById('tab-content-workspace').classList.add('hidden');
+            document.getElementById('tab-content-report').classList.add('hidden');
+            document.getElementById('tab-content-instructions').classList.add('hidden');
+
+            document.getElementById(`tab-content-${targetTab}`).classList.remove('hidden');
+        }
+
+        window.onload = function() {
+            lucide.createIcons();
+            // Start in standard NSD Admin role on load
+            handleRoleChange("NSD"); 
+        }
+    </script>
+</body>
+</html>
